@@ -5,7 +5,8 @@ import XCTest
 /// .github/workflows/app.yml); the test then switches to it with the globe key.
 @MainActor
 final class KeyboardUITests: XCTestCase {
-    let app = XCUIApplication()
+    // A fresh handle each time: all of them point at the same app.
+    var app: XCUIApplication { XCUIApplication() }
 
     private func key(_ name: String) -> XCUIElement {
         app.descendants(matching: .any).matching(identifier: "key-\(name)").firstMatch
