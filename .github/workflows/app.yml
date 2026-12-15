@@ -86,13 +86,20 @@ jobs:
             -derivedDataPath build \
             -resultBundlePath ui-tests.xcresult \
             | tee test.log | grep -E "error|Test Case|TEST|Executed" || true
-          grep -q "TEST EXECUTE SUCCEEDED" test.log
+          grep -q "TEST EXECUTE SUCCEEDED" test.log || { tail -400 test.log; exit 1; }
       - name: Export screenshots
         if: always()
         run: |
           mkdir -p screenshots
           xcrun xcresulttool export attachments --path ui-tests.xcresult --output-path screenshots || true
           ls -la screenshots
+          # Artifacts need a GitHub login to download, so also print a small
+          # copy of the main screenshot to the log as base64.
+          SHOT=$(ls screenshots/*full-message*.png 2>/dev/null | head -1)
+          if [ -n "$SHOT" ]; then
+            sips -Z 900 "$SHOT" --out small.png >/dev/null
+            echo "SCREENSHOT-BASE64-BEGIN"; base64 -i small.png; echo "SCREENSHOT-BASE64-END"
+          fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:

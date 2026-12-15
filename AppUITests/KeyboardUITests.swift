@@ -19,11 +19,15 @@ final class KeyboardUITests: XCTestCase {
         let field = app.textFields["tryField"]
         XCTAssertTrue(field.waitForExistence(timeout: 10))
         field.tap()
-        for _ in 0..<4 {
-            if key("q").waitForExistence(timeout: 4) { return }
+        if key("q").waitForExistence(timeout: 10) { return }
+        for _ in 0..<6 {
+            // First use of the system keyboard can show a tip sheet.
+            let tip = app.buttons["Continue"]
+            if tip.exists { tip.tap() }
             // The system keyboard is up: switch with its globe key.
             let globe = app.buttons["Next keyboard"]
-            if globe.exists { globe.tap() } else { break }
+            if globe.exists { globe.tap() }
+            if key("q").waitForExistence(timeout: 5) { return }
         }
         attachScreenshot("keyboard-missing")
         XCTFail("The Autoboros keyboard did not appear. Accessibility tree:\n\(app.debugDescription)")
