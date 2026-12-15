@@ -3,12 +3,9 @@ import XCTest
 /// Types a full message on the Autoboros keyboard in the simulator and checks
 /// the corrections. CI turns the keyboard on before this runs (see
 /// .github/workflows/app.yml); the test then switches to it with the globe key.
+@MainActor
 final class KeyboardUITests: XCTestCase {
     let app = XCUIApplication()
-
-    override func setUp() {
-        continueAfterFailure = false
-    }
 
     private func key(_ name: String) -> XCUIElement {
         app.descendants(matching: .any).matching(identifier: "key-\(name)").firstMatch
@@ -16,6 +13,7 @@ final class KeyboardUITests: XCTestCase {
 
     /// Bring up the field and make sure our keyboard, not the system one, is showing.
     private func showOurKeyboard() {
+        continueAfterFailure = false
         app.launch()
         let field = app.textFields["tryField"]
         XCTAssertTrue(field.waitForExistence(timeout: 10))
