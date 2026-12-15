@@ -2,43 +2,37 @@ import XCTest
 @testable import Engine
 
 final class LexiconTests: XCTestCase {
-    static let lexicon = try! Lexicon.bundled()
+    static let lexicon = TypoListTests.corrector.lexicon
     var lexicon: Lexicon { Self.lexicon }
 
-    func testLoadsBundledFile() {
-        XCTAssertGreaterThan(lexicon.wordCount, 100_000)
-    }
-
     func testCommonWordsAndFrequencies() throws {
-        let the = try XCTUnwrap(lexicon.word(forKey: "the"))
-        XCTAssertEqual(the.text, "the")
-        XCTAssertGreaterThan(the.zipf, 7)
-        let hello = try XCTUnwrap(lexicon.word(forKey: "hello"))
-        XCTAssertLessThan(hello.zipf, the.zipf)
+        let the = try XCTUnwrap(lexicon.probability(of: "the"))
+        let hello = try XCTUnwrap(lexicon.probability(of: "hello"))
+        XCTAssertLessThan(hello, the)
     }
 
-    func testDisplaySpellings() {
-        XCTAssertEqual(lexicon.word(forKey: "i'm")?.text, "I'm")
-        XCTAssertEqual(lexicon.word(forKey: "don't")?.text, "don't")
-        XCTAssertEqual(lexicon.word(forKey: "america")?.text, "America")
-        XCTAssertEqual(lexicon.word(forKey: "id")?.text, "id")
+    func testDictionarySpellings() {
+        XCTAssertTrue(lexicon.contains("don't"))
+        XCTAssertTrue(lexicon.contains("I'm"))
+        XCTAssertTrue(lexicon.contains("America"))
+        // The engine ignores the case of the first letter only.
+        XCTAssertTrue(lexicon.contains("america"))
+        XCTAssertFalse(lexicon.contains("asa"))
+        XCTAssertTrue(lexicon.contains("ASA"))
     }
 
-    func testHandKeptWords() {
-        for word in ["lol", "ok", "wifi", "app"] {
-            XCTAssertTrue(lexicon.contains(word), word)
-        }
-    }
-
-    /// Web frequency lists contain common misspellings. They must never
-    /// become valid words, or they would stop being corrected.
+    /// Common misspellings must never be valid words, or they would stop
+    /// being corrected.
     func testMisspellingsAreNotWords() {
         for typo in ["teh", "recieve", "definately", "seperate", "untill", "occured", "becuase", "dont", "im"] {
             XCTAssertFalse(lexicon.contains(typo), typo)
         }
     }
 
-    func testRejectsBadFile() {
-        XCTAssertThrowsError(try Lexicon(data: Data("nope".utf8)))
+    func testRejectsBadFile() throws {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("not-a-dictionary.dict")
+        try Data("nope".utf8).write(to: url)
+        XCTAssertThrowsError(try Lexicon(contentsOf: url))
+        XCTAssertThrowsError(try Lexicon(contentsOf: url.appendingPathExtension("missing")))
     }
 }

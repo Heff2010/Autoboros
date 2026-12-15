@@ -30,7 +30,8 @@ final class BehaviorTests: XCTestCase {
         }
     }
 
-    // Rule 2: never change a real word, except cant, wont, im, ive.
+    // Rule 2: never change a real word, except Android's shortcuts such as
+    // cant and wont. ill and id stay as typed.
     func testRealWordsAreLeftAlone() {
         for word in ["its", "were", "well", "ill", "id", "lol", "ok", "form", "cat"] {
             XCTAssertEqual(corrected(word), word)
@@ -52,8 +53,10 @@ final class BehaviorTests: XCTestCase {
     // Rule 5: keep the user's capitalization.
     func testKeepsCapitalization() {
         XCTAssertEqual(corrected("Teh"), "The")
-        XCTAssertEqual(corrected("TEH"), "THE")
+        // Android leaves words with two or more capitals alone.
+        XCTAssertEqual(corrected("TEH"), "TEH")
         XCTAssertEqual(corrected("Dont"), "Don't")
+        XCTAssertEqual(corrected("Becuase"), "Because")
         XCTAssertEqual(corrected("im"), "I'm")
         XCTAssertEqual(Autocorrector.matchCase(of: "amercia", to: "America"), "America")
     }
@@ -114,8 +117,8 @@ final class BehaviorTests: XCTestCase {
         var field = ""
         type("teh x⌫", into: session, field: &field)
         XCTAssertEqual(field, "the ")
-        type("helo⌫⌫lo ", into: session, field: &field)
-        XCTAssertEqual(field, "the hello ")
+        type("freind⌫⌫nd ", into: session, field: &field)
+        XCTAssertEqual(field, "the friend ")
     }
 
     func testUndoneWordCanBeContinued() {

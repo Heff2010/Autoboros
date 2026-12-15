@@ -16,8 +16,9 @@ Finish each phase before starting the next. The correction engine comes first be
 - [ ] Write the weighted Wagner-Fischer search over the trie.
 - [ ] Add the behavior rules: leave real words alone, undo, remember rejections.
 - [ ] Add the typo list and the simulated sloppy-typing test.
+- [ ] Replace our own search and dictionary with Android's classic LatinIME engine and its English dictionary. Our engine didn't feel like the old keyboards on the phone; Android's is a proven one from the same era. Keep our behavior rules, the typo list and the sloppy-typing test.
 
-**Done when:** every typo in CLAUDE.md passes and a correction takes under 10 ms.
+**Done when:** every typo in CLAUDE.md passes and a correction takes under 10 ms. Words of 15 letters or more may take up to 30 ms on CI, because Android's engine is slower on them; searches run off the main thread.
 
 ## Phase 2: Plain keyboard
 

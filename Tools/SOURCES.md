@@ -1,31 +1,15 @@
-# Data sources
+# Sources
 
-Every outside data source used to build `Engine/Sources/Engine/Resources/dictionary.bin`, with its license. Add a row before using a new source.
+Every outside code and data source the app uses, with its license. Add a row before using a new source.
 
 | Source | Version | Used for | License |
 |---|---|---|---|
-| [SCOWL](http://wordlist.aspell.net/) (Spell Checker Oriented Word Lists) by Kevin Atkinson | 2020.12.07, sizes 10-60, `english` and `american` spellings, categories `words`, `upper`, `proper-names`, `contractions` | The list of valid words | Permissive MIT-like license (copyright notice must be kept). Some parts are public domain. Full text: `Copyright` file in the SCOWL tarball and below. |
-| [wordfreq](https://github.com/rspeer/wordfreq) by Robyn Speer | 3.1.1, `zipf_frequency(word, "en")` | Ranking only. Never used to decide whether a word is valid. | Code: Apache-2.0. Data: CC BY-SA 4.0, with attribution terms for SUBTLEX, OpenSubtitles and Google Books Ngrams. |
-| `Tools/extra-words.txt` | in this repo | A few words SCOWL lacks (lol, ok, wifi, app) | Ours |
+| [AOSP LatinIME](https://android.googlesource.com/platform/packages/inputmethods/LatinIME) native engine (`native/jni/src`) | android-16.0.0_r4, commit `efb2760` | The correction engine, in `Engine/Sources/LatinIME/src` | Apache License 2.0. Copyright The Android Open Source Project. Full text: `Engine/Sources/LatinIME/NOTICE`. |
+| AOSP LatinIME English dictionary (`java/res/raw/main_en.dict`, built from `dictionaries/en_wordlist.combined.gz`) | Same commit. Dictionary version 54, dated 2014-10-31 | The list of valid words, their frequencies and shortcuts such as "im" to "I'm" | Ships in the Apache 2.0 LatinIME repository with no separate license. The word list's own origin isn't documented. |
+| Hand-kept words in `Lexicon.handKeptWords` (lol, ok, wifi, app) | in this repo | Words never to correct | Ours |
 
 ## What this means for the app
 
-- **SCOWL:** keep the SCOWL copyright and permission notice in the app's acknowledgements.
-- **wordfreq:** the dictionary file contains frequencies derived from wordfreq's CC BY-SA 4.0 data. The app must credit wordfreq and its sources (SUBTLEX by Marc Brysbaert et al., OpenSubtitles, Google Books Ngrams, Wikipedia, the Leeds Internet Corpus, ParaCrawl), and the frequency data in the file stays under CC BY-SA 4.0. The app's code is not affected. Check this in the Phase 5 license review. A permissively licensed frequency list would remove the share-alike condition.
-
-## SCOWL copyright notice
-
-```
-Copyright 2000-2018 by Kevin Atkinson
-
-Permission to use, copy, modify, distribute and sell these word
-lists, the associated scripts, the output created from the scripts,
-and its documentation for any purpose is hereby granted without fee,
-provided that the above copyright notice appears in all copies and
-that both that copyright notice and this permission notice appear in
-supporting documentation. Kevin Atkinson makes no representations
-about the suitability of this array for any purpose. It is provided
-"as is" without express or implied warranty.
-```
-
-The SCOWL `Copyright` file also credits Alan Beale, the Moby Words II package (public domain), Brian Kelk's UK English Wordlist (public domain) and others. Their notices are in that file.
+- **LatinIME:** Apache 2.0 lets us use and change the code in a paid app. Keep `NOTICE` with the source and show the Apache 2.0 notice in the app's acknowledgements. Say that we changed nothing in `src/` and added our own interface files.
+- **Dictionary:** it is distributed as part of the Apache 2.0 repository, so the same terms are the reasonable reading. Because it has no license of its own, check it in the Phase 5 license review.
+- **Don't use HeliBoard, OpenBoard or other LatinIME forks.** They are GPL 3.0, which doesn't fit App Store distribution.

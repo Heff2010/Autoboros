@@ -1,14 +1,12 @@
 # Tools
 
-## Rebuild the dictionary
+## Update Android's correction engine and dictionary
 
 ```
-python3 -m venv .venv
-.venv/bin/pip install wordfreq==3.1.1
-.venv/bin/python Tools/build_dictionary.py
+sh Tools/vendor_latinime.sh
 swift test --package-path Engine
 ```
 
-This downloads SCOWL 2020.12.07 from SourceForge, checks its SHA-256, and writes `Engine/Sources/Engine/Resources/dictionary.bin`. The output is the same byte for byte on every run, so a rebuild with no input changes shows no diff. Add words SCOWL lacks to `extra-words.txt`.
+This fetches a pinned AOSP release of LatinIME, copies its native engine into `Engine/Sources/LatinIME/src` and its English dictionary to `Engine/Sources/Engine/Resources/main_en.dict`, and checks the dictionary's SHA-256. With the same pin it makes no changes. To move to a newer release, change `COMMIT` and `DICT_SHA256` in the script.
 
-Record every data source's license in `SOURCES.md`.
+Record every outside source's license in `SOURCES.md`.

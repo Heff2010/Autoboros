@@ -7,16 +7,16 @@ An iOS keyboard that brings back the feel of iOS 7-9 typing: it fixes obvious ty
 - Build only the current phase in PLAN.md. Don't add features nobody asked for; suggest them in one line instead.
 - The owner has no local Mac. Everything must build and test from the command line through GitHub Actions.
 - Keep changes small, one topic per branch. Run the engine tests before every push.
-- Write all code fresh. Never copy leaked or decompiled Apple code, Apple's dictionaries, artwork or sounds.
+- Write our own code fresh. Never copy leaked or decompiled Apple code, Apple's dictionaries, artwork or sounds. Outside open-source code is allowed only under a permissive license (Apache 2.0, MIT, BSD) and must be credited in `Tools/SOURCES.md`. No GPL code: it doesn't fit the App Store.
 
 ## Layout
 
 ```
-Engine/        Swift package: dictionary, correction, tests. Imports Foundation only, never UIKit.
+Engine/        Swift package: Android's LatinIME engine (C++, Sources/LatinIME), the Swift rules around it, tests. Foundation only, never UIKit.
 Keyboard/      Keyboard extension (UIKit). Draws keys, sends taps to Engine.
 App/           Host app (SwiftUI): setup steps, settings, a text box to try the keyboard.
 AppUITests/    Simulator UI tests that type on the keyboard.
-Tools/         Scripts that build the dictionary file.
+Tools/         Script that copies the LatinIME engine and dictionary from AOSP.
 project.yml    XcodeGen config. Never commit or hand-edit the .xcodeproj.
 ```
 
@@ -40,29 +40,21 @@ gh run view --log-failed              # read a CI failure
 
 ## Correction engine
 
-Weighted Wagner-Fischer, computed one row at a time while walking a dictionary trie. Drop a branch when the lowest value in both its current and previous rows is over the limit.
+We use Android's classic keyboard engine, AOSP LatinIME's native suggestion code (Apache 2.0), not one of our own. It is the pre-machine-learning engine: key proximity, edit distance and word frequency over a dictionary trie. It lives unchanged in `Engine/Sources/LatinIME/src`, pinned to an AOSP release by `Tools/vendor_latinime.sh`. Don't edit those files; change behavior in our Swift code or the C interface beside them.
 
-**Coordinates.** x is in key widths, y is in row heights. Row starts: top 0, middle 0.5, bottom 1.5. Keep the real touch point for every letter, not just the letter.
+**Coordinates.** Taps keep x in key widths and y in row heights (row starts: top 0, middle 0.5, bottom 1.5). `Corrector` scales them to the engine's units: a key is 100 wide and a row 140 tall. Keep the real touch point for every letter, not just the letter.
 
-**Costs (starting values, keep them in one config struct)**
+**When to auto-correct** follows LatinIME's Java code (`Suggest.java`), ported to `Autocorrector.swift`:
 
-| Edit | Cost |
-|---|---|
-| Swap a letter | 0.6 x (distance from tap to target key center)^2, max 1.0 |
-| Missed or extra letter | 0.9 |
-| Missed or extra letter that repeats the one before it | 0.4 |
-| Missed apostrophe | 0.1 |
-| Two neighboring letters reversed | 0.6 |
-
-**Edit limit by typed length:** 1-2 letters 0.7, 3-4 letters 1.0, 5-7 letters 1.6, 8+ letters 2.0.
-
-**Ranking:** lowest of `edit cost + 0.1 x (8 - zipf frequency)`.
+- Take the engine's top suggestion. A whitelisted shortcut ("im" to "I'm", "cant" to "can't") always wins.
+- Otherwise correct only if the typed word is not a dictionary word, is longer than one letter, and the suggestion's normalized score reaches the threshold: 0.185, Android's default "Modest" setting.
+- Never correct words with digits or with two or more capitals.
 
 **Behavior**
 
 1. Correct only when the user types a space or punctuation.
-2. Never change a typed word that is in the dictionary, except this list: cant, wont, im, ive. Leave its, were, well, ill and id alone.
-3. If nothing is under the limit, leave the text alone.
+2. Never change a typed word that is in the dictionary, except for Android's shortcuts (cant, wont). Leave its, were, well, ill and id alone: Android would change ill and id, so we skip those two shortcuts.
+3. If no suggestion reaches the threshold, leave the text alone.
 4. Backspace right after a correction restores what was typed. Remember that rejection and don't repeat it.
 5. Keep the user's capitalization.
 6. Changing earlier words is OFF. iOS 7 appears to have had this, so keep it possible behind a setting.
@@ -70,15 +62,15 @@ Weighted Wagner-Fischer, computed one row at a time while walking a dictionary t
 
 **Dictionary**
 
-- Valid words: SCOWL up to size 60, plus contractions and a small hand-kept list (lol, ok, wifi, app).
-- Frequencies are for ranking only. Never treat a web frequency list as the list of valid words: those lists contain "teh", "recieve" and "definately", which would stop them being corrected.
-- Record the license of every data source in `Tools/SOURCES.md`.
+- Android's English dictionary, `main_en.dict` from the same AOSP release, plus a small hand-kept list of words never to correct (lol, ok, wifi, app).
+- Never treat a web frequency list as the list of valid words: those lists contain "teh", "recieve" and "definately", which would stop them being corrected.
+- Record the license of every code and data source in `Tools/SOURCES.md`.
 - Ship as one read-only binary file, memory-mapped.
 
 **Tests that must always pass** (taps at key centers)
 
 ```
-teh>the  thr>the  helo>hello  adn>and  becuase>because  tomorow>tomorrow
+teh>the  thr>the  adn>and  becuase>because  tomorow>tomorrow
 definately>definitely  recieve>receive  woukd>would  thsnks>thanks
 keybosrd>keyboard  dont>don't  didnt>didn't  taht>that  wiht>with
 freind>friend  seperate>separate  yiu>you  hwllo>hello  occured>occurred
@@ -86,7 +78,9 @@ untill>until  grest>great  peopel>people  ahve>have  whst>what
 xqzt>(unchanged)  lol>(unchanged)
 ```
 
-Also keep a simulated sloppy-typing test with a fixed random seed. A cost change must not lower its score.
+Known difference: Android turns helo into help, not hello. `TypoListTests.androidDifferences` checks it so any change is noticed.
+
+Also keep a simulated sloppy-typing test with a fixed random seed. A change to the engine or its settings must not lower its score.
 
 ## Keyboard extension limits
 
