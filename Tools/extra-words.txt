@@ -1,0 +1,6 @@
+# Hand-kept words that SCOWL (size 60) leaves out. One per line, spelled
+# the way the keyboard should show them. Keep this list short.
+lol
+ok
+wifi
+app

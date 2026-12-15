@@ -1,6 +1,6 @@
 import Foundation
 
-/// Placeholder until the correction engine lands in Phase 1.
+/// Engine version, shown in the app.
 public enum EngineInfo {
-    public static let version = "0.0.1"
+    public static let version = "0.1.0"
 }
