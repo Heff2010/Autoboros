@@ -95,7 +95,17 @@ jobs:
           ls -la screenshots
           # Artifacts need a GitHub login to download, so also print a small
           # copy of the main screenshot to the log as base64.
-          SHOT=$(ls screenshots/*full-message*.png 2>/dev/null | head -1)
+          SHOT=$(python3 -c '
+          import json, sys
+          try:
+              tests = json.load(open("screenshots/manifest.json"))
+          except Exception:
+              sys.exit()
+          for test in tests:
+              for a in test.get("attachments", []):
+                  if "full-message" in a.get("suggestedHumanReadableName", ""):
+                      print("screenshots/" + a["exportedFileName"]); sys.exit()
+          ')
           if [ -n "$SHOT" ]; then
             sips -Z 900 "$SHOT" --out small.png >/dev/null
             echo "SCREENSHOT-BASE64-BEGIN"; base64 -i small.png; echo "SCREENSHOT-BASE64-END"
