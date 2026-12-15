@@ -62,7 +62,7 @@ final class KeyboardUITests: XCTestCase {
         XCTAssertEqual(fieldText, "The keyboard is great. ")
         XCTAssertEqual(key("shift").value as? String, "on", "new sentence starts with a capital")
 
-        type("dont forget my freind, see you at #5 ")
+        type("dont forget my freind#, see you at #5 ") // "#" opens the numbers page
         XCTAssertEqual(fieldText, "The keyboard is great. Don't forget my friend, see you at 5 ")
         XCTAssertTrue(key("q").exists, "space returns to the letters")
 
