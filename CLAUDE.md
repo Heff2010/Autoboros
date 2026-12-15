@@ -22,7 +22,7 @@ project.yml    XcodeGen config. Never commit or hand-edit the .xcodeproj.
 ## Commands
 
 ```
-swift test --package-path Engine      # runs on Linux or Mac
+swift test --package-path Engine      # runs on Linux or Mac (add -c release for the 10 ms speed check)
 xcodegen generate                     # Mac only
 xcodebuild test -scheme App -destination 'platform=iOS Simulator,name=<installed iPhone>'
 gh run watch                          # follow CI

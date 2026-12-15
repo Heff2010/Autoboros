@@ -19,3 +19,6 @@ jobs:
         run: swift --version
       - name: Run engine tests
         run: swift test --package-path Engine
+      # The keyboard ships optimized; the 10 ms correction limit is checked here.
+      - name: Run engine tests, optimized
+        run: swift test -c release --package-path Engine
