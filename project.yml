@@ -61,9 +61,23 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.heff2010.autoboros.keyboard
         APPLICATION_EXTENSION_API_ONLY: true
 
+  AppUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [AppUITests]
+    dependencies:
+      - target: App
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.heff2010.autoboros.uitests
+        GENERATE_INFOPLIST_FILE: YES
+
 schemes:
   App:
     build:
       targets:
         App: all
         Keyboard: all
+    test:
+      targets:
+        - AppUITests

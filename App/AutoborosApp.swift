@@ -21,6 +21,7 @@ struct ContentView: View {
                 .foregroundColor(.secondary)
             TextField("Try the keyboard here", text: $text)
                 .textFieldStyle(.roundedBorder)
+                .accessibilityIdentifier("tryField")
             Spacer()
         }
         .padding()

@@ -15,6 +15,7 @@ An iOS keyboard that brings back the feel of iOS 7-9 typing: it fixes obvious ty
 Engine/        Swift package: dictionary, correction, tests. Imports Foundation only, never UIKit.
 Keyboard/      Keyboard extension (UIKit). Draws keys, sends taps to Engine.
 App/           Host app (SwiftUI): setup steps, settings, a text box to try the keyboard.
+AppUITests/    Simulator UI tests that type on the keyboard.
 Tools/         Scripts that build the dictionary file.
 project.yml    XcodeGen config. Never commit or hand-edit the .xcodeproj.
 ```
