@@ -1,0 +1,69 @@
+name: Autoboros
+
+options:
+  bundleIdPrefix: com.heff2010.autoboros
+  deploymentTarget:
+    iOS: "15.0"
+  createIntermediateGroups: true
+
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    MARKETING_VERSION: "0.0.1"
+    CURRENT_PROJECT_VERSION: "1"
+    TARGETED_DEVICE_FAMILY: "1"
+
+packages:
+  Engine:
+    path: Engine
+
+targets:
+  App:
+    type: application
+    platform: iOS
+    sources: [App]
+    dependencies:
+      - package: Engine
+      - target: Keyboard
+        embed: true
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: Autoboros
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.heff2010.autoboros
+        PRODUCT_NAME: Autoboros
+
+  Keyboard:
+    type: app-extension
+    platform: iOS
+    sources: [Keyboard]
+    dependencies:
+      - package: Engine
+    info:
+      path: Keyboard/Info.plist
+      properties:
+        CFBundleDisplayName: Autoboros
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.keyboard-service
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).KeyboardViewController
+          NSExtensionAttributes:
+            IsASCIICapable: false
+            PrefersRightToLeft: false
+            PrimaryLanguage: en-US
+            RequestsOpenAccess: false
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.heff2010.autoboros.keyboard
+        APPLICATION_EXTENSION_API_ONLY: true
+
+schemes:
+  App:
+    build:
+      targets:
+        App: all
+        Keyboard: all
