@@ -35,7 +35,8 @@ gh run view --log-failed              # read a CI failure
 - Engine tests: Linux runner with a Swift container, on every push.
 - App build and simulator tests: `runs-on: xcode-27`, only when `App/`, `Keyboard/`, `Engine/` or `project.yml` changes.
 - Cancel older runs on the same branch. Mac minutes cost about ten times Linux minutes on private repos.
-- TestFlight upload: manual trigger only. Signing uses an App Store Connect API key held in GitHub Secrets. Never print or commit keys.
+- Test builds: manual workflow `ipa.yml` builds an unsigned IPA as a download. The owner signs and installs it on the iPhone with Feather, using a wildcard development profile. CI holds no signing keys for this.
+- TestFlight upload (Phase 5 beta and release only): manual trigger. Signing uses an App Store Connect API key held in GitHub Secrets. Never print or commit keys.
 
 ## Correction engine
 
