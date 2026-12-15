@@ -8,7 +8,22 @@ let package = Package(
         .library(name: "Engine", targets: ["Engine"]),
     ],
     targets: [
-        .target(name: "Engine", resources: [.copy("Resources/dictionary.bin")]),
+        // Android's LatinIME correction engine (Apache 2.0), unchanged, plus
+        // a small C interface. See Sources/LatinIME/README.md.
+        .target(
+            name: "LatinIME",
+            exclude: ["NOTICE", "README.md", "src/dictionary/structure/backward/v402/Readme.txt"],
+            cxxSettings: [
+                .headerSearchPath("src"),
+                .headerSearchPath("shim"),
+            ]
+        ),
+        .target(
+            name: "Engine",
+            dependencies: ["LatinIME"],
+            resources: [.copy("Resources/main_en.dict")]
+        ),
         .testTarget(name: "EngineTests", dependencies: ["Engine"]),
-    ]
+    ],
+    cxxLanguageStandard: .cxx17
 )

@@ -3,9 +3,12 @@ import Foundation
 /// Settings the host app can change.
 public struct AutocorrectSettings: Equatable, Sendable {
     public var enabled = true
-    /// Real words that may still be corrected, because their apostrophe form
-    /// is far more likely ("cant" -> "can't"). Lowercase.
-    public var correctableRealWords: Set<String> = ["cant", "wont", "im", "ive"]
+    /// How sure the engine must be before it replaces a word. Android's
+    /// "Modest" setting, its default, is 0.185. "Aggressive" is 0.067.
+    public var threshold: Float = 0.185
+    /// Dictionary shortcuts that are left alone even though Android would
+    /// always apply them, because the typed word is a real word too. Lowercase.
+    public var ignoredShortcuts: Set<String> = ["ill", "id"]
     /// Go back and fix an earlier word once later words make it clearer.
     /// iOS 7 appears to have done this. Off, and not built yet: kept here so
     /// it can be added behind this switch.
@@ -34,7 +37,9 @@ public struct Correction: Equatable, Sendable {
     public let replacement: String
 }
 
-/// Applies the behavior rules on top of the search.
+/// Decides whether to replace a finished word, following Android's
+/// auto-correction rules (LatinIME's Suggest.java) plus ours: undo is
+/// remembered, and "ill" and "id" stay as typed.
 public final class Autocorrector {
     public let corrector: Corrector
     public var settings: AutocorrectSettings
@@ -58,15 +63,43 @@ public final class Autocorrector {
         guard settings.enabled, !taps.isEmpty else { return nil }
         let original = String(taps.map(\.character))
         let key = original.lowercased().replacingOccurrences(of: "\u{2019}", with: "'")
-        if rejections.isRejected(key) { return nil }
+        if rejections.isRejected(key) || Lexicon.handKeptWords.contains(key) { return nil }
 
-        var excluding: Set<String> = []
-        if corrector.lexicon.word(forKey: key) != nil {
-            guard settings.correctableRealWords.contains(key) else { return nil }
-            excluding.insert(key)
+        // Android never auto-corrects words with digits or with more than
+        // one capital letter: those were typed with care.
+        if original.contains(where: \.isNumber) { return nil }
+        if original.filter(\.isUppercase).count > 1 { return nil }
+
+        // Trailing apostrophes are kept and left out of the search.
+        let trailingQuotes = original.reversed().prefix { $0 == "'" || $0 == "\u{2019}" }.count
+        let consideredTaps = Array(taps.dropLast(trailingQuotes))
+        guard !consideredTaps.isEmpty else { return nil }
+        let considered = String(consideredTaps.map(\.character))
+        let suffix = String(original.suffix(trailingQuotes))
+
+        var suggestions = corrector.suggestions(for: consideredTaps)
+        if settings.ignoredShortcuts.contains(key) {
+            suggestions.removeAll { $0.kind == .whitelist }
         }
-        guard let best = corrector.bestCandidate(for: taps, excluding: excluding) else { return nil }
-        let replacement = Self.matchCase(of: original, to: best.word.text)
+        guard let first = suggestions.first else { return nil }
+
+        // Suggestions as they would be inserted, in the user's capitals.
+        let shown = suggestions.map { Self.matchCase(of: considered, to: $0.word) + suffix }
+        let typedIsSuggested = shown.contains(original)
+            || corrector.lexicon.contains(considered)
+            || corrector.lexicon.contains(considered.lowercased())
+
+        // A real word is only replaced by a whitelisted shortcut ("cant").
+        let isWhitelisted = first.kind == .whitelist
+        let allowed = isWhitelisted || (considered.count > 1 && !typedIsSuggested)
+        guard allowed, first.kind != .shortcut else { return nil }
+        guard isWhitelisted
+            || (first.isAppropriateForAutoCorrection && first.normalizedScore >= settings.threshold)
+        else { return nil }
+        // Android only auto-corrects to two words in some languages.
+        guard !first.word.contains(" ") else { return nil }
+
+        let replacement = shown[0]
         return replacement == original ? nil : Correction(original: original, replacement: replacement)
     }
 
