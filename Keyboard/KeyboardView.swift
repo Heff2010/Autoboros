@@ -44,9 +44,16 @@ final class KeyboardView: UIView {
     private var backspaceTimer: Timer?
     private var backspaceTouch: ObjectIdentifier?
 
+    /// On a real iPhone, touches on fully clear parts of a keyboard
+    /// extension never arrive, so taps in the gaps between keys were lost.
+    /// A nearly invisible fill makes the whole area count. The simulator
+    /// doesn't show the problem.
+    static let touchableBackground = UIColor(white: 0, alpha: 0.01)
+
     override init(frame: CGRect) {
         super.init(frame: frame)
         isMultipleTouchEnabled = true
+        backgroundColor = Self.touchableBackground
         nextKeyboardButton.accessibilityIdentifier = "key-next-keyboard"
         nextKeyboardButton.accessibilityLabel = "Next keyboard"
         rebuildKeys()
@@ -156,13 +163,25 @@ final class KeyboardView: UIView {
     private func finish(_ touches: Set<UITouch>, commit: Bool) {
         for touch in touches {
             let id = ObjectIdentifier(touch)
-            if commit { commitTouch(id) }
+            // iOS can cancel a tap near the screen edges for its own
+            // gestures. Still type letters and spaces, which are easy to
+            // undo, but not return or page keys.
+            if commit || activeTouches[id].map({ Self.typesOnCancel($0.key) }) == true {
+                commitTouch(id)
+            }
             if let key = activeTouches[id]?.key {
                 keyViews.first { $0.key == key }?.isHighlighted = false
             }
             activeTouches[id] = nil
             touchOrder.removeAll { $0 == id }
             if backspaceTouch == id { stopBackspaceRepeat() }
+        }
+    }
+
+    private static func typesOnCancel(_ key: Key) -> Bool {
+        switch key.kind {
+        case .character, .space: return true
+        default: return false
         }
     }
 
