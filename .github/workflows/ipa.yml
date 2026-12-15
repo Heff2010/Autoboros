@@ -42,6 +42,23 @@ jobs:
             CODE_SIGN_IDENTITY="" \
             | tee build.log | grep -E "error:|warning:|BUILD" || true
           grep -q "BUILD SUCCEEDED" build.log
+      # Print and check what iOS needs to list the keyboard in Settings.
+      - name: Check the keyboard inside the app
+        run: |
+          APP=build/Build/Products/Release-iphoneos/Autoboros.app
+          EXT="$APP/PlugIns/Keyboard.appex"
+          find "$APP" -maxdepth 3 -not -path '*/_CodeSignature*' | sort
+          plutil -p "$APP/Info.plist"
+          plutil -p "$EXT/Info.plist"
+          lipo -info "$APP/Autoboros" "$EXT/Keyboard"
+          get() { /usr/libexec/PlistBuddy -c "Print $2" "$1/Info.plist"; }
+          APP_ID=$(get "$APP" CFBundleIdentifier)
+          EXT_ID=$(get "$EXT" CFBundleIdentifier)
+          case "$EXT_ID" in "$APP_ID".*) ;; *) echo "::error::Keyboard ID $EXT_ID must start with $APP_ID."; exit 1;; esac
+          test "$(get "$EXT" NSExtension:NSExtensionPointIdentifier)" = com.apple.keyboard-service
+          test "$(get "$EXT" CFBundlePackageType)" = XPC!
+          test "$(get "$EXT" CFBundleShortVersionString)" = "$(get "$APP" CFBundleShortVersionString)"
+          echo "App $APP_ID, keyboard $EXT_ID, minimum iOS $(get "$EXT" MinimumOSVersion)"
       - name: Package the IPA
         run: |
           APP=build/Build/Products/Release-iphoneos/Autoboros.app
