@@ -1,0 +1,61 @@
+name: Unsigned IPA
+
+# Builds an unsigned IPA for installing with Feather, which signs it on the
+# iPhone with the owner's own certificate and provisioning profile.
+# Run it from Actions > Unsigned IPA > Run workflow. It also runs when this
+# file changes, so a broken workflow shows up before merge.
+# No keys or certificates are used or stored here.
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/ipa.yml"
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ipa:
+    runs-on: xcode-27
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - name: Tool versions
+        run: xcodebuild -version
+      - name: Install XcodeGen
+        run: command -v xcodegen || brew install xcodegen
+      - name: Generate project
+        run: xcodegen generate
+      - name: Build for iPhone, without signing
+        run: |
+          set -o pipefail
+          xcodebuild build \
+            -project Autoboros.xcodeproj \
+            -scheme App \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            | tee build.log | grep -E "error:|warning:|BUILD" || true
+          grep -q "BUILD SUCCEEDED" build.log
+      - name: Package the IPA
+        run: |
+          APP=build/Build/Products/Release-iphoneos/Autoboros.app
+          test -d "$APP/PlugIns/Keyboard.appex"
+          VERSION=$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$APP/Info.plist")
+          NAME="Autoboros-$VERSION-${GITHUB_SHA::7}"
+          mkdir Payload
+          cp -R "$APP" Payload/
+          zip -qry "$NAME.ipa" Payload
+          ls -la "$NAME.ipa"
+          echo "NAME=$NAME" >> "$GITHUB_ENV"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.NAME }}
+          path: ${{ env.NAME }}.ipa
+          if-no-files-found: error
+          retention-days: 30

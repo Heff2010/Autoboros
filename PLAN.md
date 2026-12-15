@@ -30,10 +30,18 @@ Finish each phase before starting the next. The correction engine comes first be
 
 ## Phase 3: On your iPhone
 
-- [ ] Join the Apple Developer Program ($99 a year). TestFlight needs it.
-- [ ] Add the App Store Connect API key to GitHub Secrets.
-- [ ] Set up the manual TestFlight upload.
+Test builds go on the phone with Feather, the on-device IPA signer, instead of TestFlight. CI builds an unsigned IPA and Feather signs it with your own developer certificate.
+
+- [x] Join the Apple Developer Program.
+- [ ] Add a manual CI workflow that builds an unsigned IPA (app with the keyboard inside) as a download.
+- [ ] In the Apple Developer site: register the iPhone's UDID, make an Apple Development certificate (export it as .p12), a wildcard App ID `com.heff2010.*`, and a development profile for that App ID that includes the iPhone.
+- [ ] Import the .p12 and profile into Feather. Turn on Developer Mode on the iPhone.
+- [ ] Install a build through Feather, turn the keyboard on in Settings, and check it types.
 - [ ] Use it as your main keyboard for a week and write down every bad correction.
+
+**Why a wildcard profile:** Feather signs the app and the keyboard inside it with the one profile you give it. A wildcard App ID covers both `com.heff2010.autoboros` and `com.heff2010.autoboros.keyboard`. Keep Feather's "change bundle ID" option off.
+
+**Known limit:** a wildcard App ID can't carry App Groups. Until the app needs a shared container (app writes settings, keyboard reads them), that doesn't matter. When it does, switch to a CI-signed Ad Hoc IPA with two explicit profiles, kept in GitHub Secrets.
 
 **Done when:** you prefer it to Apple's keyboard. If you don't, fix the engine before going further.
 
@@ -49,6 +57,7 @@ Finish each phase before starting the next. The correction engine comes first be
 
 - [ ] Beta with 10 to 20 people.
 - [ ] Check data licenses, and ask a lawyer about Apple's keyboard patents (start with US 7,957,955).
+- [ ] Add the App Store Connect API key to GitHub Secrets and a manual TestFlight upload. TestFlight is for the beta and release only; personal testing stays on Feather.
 - [ ] Privacy policy, screenshots and App Store submission, built with Xcode 27.
 
 ## Not in version 1
