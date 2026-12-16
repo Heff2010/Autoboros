@@ -95,4 +95,16 @@ final class KeyboardUITests: XCTestCase {
         XCTAssertEqual(fieldText, "ABOK")
         attachScreenshot("caps-lock")
     }
+
+    /// Taps that land in the gaps between keys still type the nearest key.
+    func testTapsBetweenKeys() {
+        showOurKeyboard()
+        // Just past the right edge of "h", in the gap before "j".
+        key("h").coordinate(withNormalizedOffset: CGVector(dx: 1, dy: 0.5))
+            .withOffset(CGVector(dx: 2, dy: 0)).tap()
+        // Just below "i", in the gap above "k".
+        key("i").coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 1))
+            .withOffset(CGVector(dx: 0, dy: 3)).tap()
+        XCTAssertEqual(fieldText, "Hi")
+    }
 }

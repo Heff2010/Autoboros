@@ -59,6 +59,26 @@ final class KeyboardViewController: UIInputViewController, KeyboardViewDelegate 
         refreshFromHost()
     }
 
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        stopSystemTouchDelay()
+    }
+
+    /// iOS holds back touches near the screen edges (the side swipes and the
+    /// home indicator) while it checks for its own gestures. On a keyboard
+    /// that makes the outer keys and the bottom row lag or drop quick taps.
+    /// Let touches through at once; the gestures themselves still work.
+    private func stopSystemTouchDelay() {
+        var current: UIView? = view
+        while let v = current {
+            for recognizer in v.gestureRecognizers ?? [] {
+                recognizer.delaysTouchesBegan = false
+                recognizer.delaysTouchesEnded = false
+            }
+            current = v.superview
+        }
+    }
+
     override func viewWillLayoutSubviews() {
         keyboardView.showsNextKeyboard = needsInputModeSwitchKey
         super.viewWillLayoutSubviews()
